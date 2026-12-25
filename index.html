@@ -41,7 +41,7 @@ th { color: #fff; }
 .back:hover { border-color: #0ff; color: #0ff; }
 .open #menu { display: block; }
 .open #btn { color: #0ff; border-color: #0ff; }
-@media (max-width: 600px) { table { font-size: 12px; } th, td { padding: 5px 4px; } .item { position: static; float: right; width: 72px; height: 72px; margin: 0 -6px 4px 8px; -webkit-mask: linear-gradient(to right, transparent, #000 35%); mask: linear-gradient(to right, transparent, #000 35%); } .box::after { display: none; } .marked { padding-bottom: 46px; } body { padding: 12px 8px; } .card { padding: 24px 16px; } #btn { top: 16px; right: 14px; } }
+@media (max-width: 600px) { p, #tip { word-break: keep-all; overflow-wrap: anywhere; } br.pc { display: none; } table { font-size: 11px; } th, td { padding: 5px 3px; } .item { position: static; float: right; width: 72px; height: 72px; margin: 0 -6px 4px 8px; -webkit-mask: linear-gradient(to right, transparent, #000 35%); mask: linear-gradient(to right, transparent, #000 35%); } .box::after { display: none; } .marked { padding-bottom: 46px; } body { padding: 12px 8px; } .card { padding: 24px 16px; } #btn { top: 16px; right: 14px; } }
 </style>
 </head>
 <body>
@@ -501,9 +501,36 @@ Azarrowは、ぐちつぼさん企画,Libhaltさん制作の『ぐちつボウ�
 
 <div id="tip"></div>
 <script>
+// スマホで見やすい所で改行させる
+// 文の途中の <br> はスマホでは消す
+for (const br of document.querySelectorAll('p br')) {
+  const range = document.createRange();
+  range.setStart(br.parentNode, 0);
+  range.setEndBefore(br);
+  const before = range.toString().trimEnd();
+  const after = br.nextSibling;
+  if (after && after.nodeType === 3) after.data = after.data.trimStart();
+  const next = after && !after.textContent ? after.nextSibling : after;
+  if (!before || !next || next.nodeName === 'BR') continue;
+  if (/[。！？!?)\]]$/.test(before) || next.textContent.startsWith('[')) continue;
+  br.className = 'pc';
+}
+// ❤と数字は離さない。言葉の途中で切れないように、切っていい所に見えない印を入れる
+function wrap(el) {
+  const walk = document.createTreeWalker(el, 4);
+  while (walk.nextNode()) {
+    walk.currentNode.data = walk.currentNode.data
+      .replace(/❤(?=\d)/g, '❤\u2060')
+      .replace(/^[をはがにでと]/, '\u2060$&')
+      .replace(/([ぁ-んー、。！？」』)])(?=[一-龠ァ-ヴA-Za-z0-9「『(❤])/g, (c, x, i, all) => /[おごっ]/.test(c) || (c === 'ー' && /[ァ-ヴ]/.test(all[i + 1])) ? c : c + '\u200b');
+  }
+}
+document.querySelectorAll('p').forEach(wrap);
+
 const tip = document.getElementById('tip');
 function show(mark, text) {
   tip.innerHTML = text;
+  wrap(tip);
   tip.style.display = 'block';
   const m = mark.getBoundingClientRect(), t = tip.getBoundingClientRect();
   tip.style.left = Math.max(8, m.right - t.width) + 'px';
